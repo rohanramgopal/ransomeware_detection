@@ -119,7 +119,7 @@
             <span style="font-size: 1.8rem;">🛡️</span>
         </div>
         <div class="login-title">RANSOM-SHIELD</div>
-        <div class="login-subtitle">Rohan Ramgopal's SOC Gateway</div>
+        <div class="login-subtitle" id="auth-subtitle">SOC Gateway Access</div>
 
         <div class="error-message" id="login-error">
             Invalid security credentials. Please try again.
@@ -134,21 +134,51 @@
                 <label class="form-label" for="password">Security Password</label>
                 <input class="form-input" type="password" id="password" required placeholder="••••••••••••" autocomplete="current-password">
             </div>
-            <button type="submit" class="btn btn-primary login-btn">
+            <button type="submit" class="btn btn-primary login-btn" id="submit-btn">
                 <span>🔐</span> Access SOC Dashboard
             </button>
+            
+            <div style="margin-top: 20px; font-size: 0.8rem; color: var(--text-muted);">
+                <span id="toggle-msg">Don't have an account?</span> 
+                <a href="#" id="toggle-auth-mode" style="color: var(--glow-blue); font-weight: 600; text-decoration: none; margin-left: 4px;">Register</a>
+            </div>
         </form>
     </div>
 
     <script>
+        let authMode = 'login'; // login or register
+        const toggleLink = document.getElementById('toggle-auth-mode');
+        const toggleMsg = document.getElementById('toggle-msg');
+        const authSubtitle = document.getElementById('auth-subtitle');
+        const submitBtn = document.getElementById('submit-btn');
+        const errorDiv = document.getElementById('login-error');
+
+        toggleLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            errorDiv.style.display = 'none';
+            if (authMode === 'login') {
+                authMode = 'register';
+                authSubtitle.textContent = 'Create Operator Account';
+                submitBtn.innerHTML = '<span>➕</span> Create Account';
+                toggleMsg.textContent = 'Already have an account?';
+                toggleLink.textContent = 'Sign In';
+            } else {
+                authMode = 'login';
+                authSubtitle.textContent = 'SOC Gateway Access';
+                submitBtn.innerHTML = '<span>🔐</span> Access SOC Dashboard';
+                toggleMsg.textContent = "Don't have an account?";
+                toggleLink.textContent = 'Register';
+            }
+        });
+
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const user = document.getElementById('username').value;
             const pass = document.getElementById('password').value;
-            const errorDiv = document.getElementById('login-error');
 
+            const url = authMode === 'login' ? '/login' : '/register';
             try {
-                const res = await fetch('/login', {
+                const res = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ username: user, password: pass })

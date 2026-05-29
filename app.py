@@ -13,6 +13,11 @@ vfs = VirtualFileSystem()
 simulator = RansomwareSimulator(vfs)
 detector = RansomwareDetector(simulator)
 
+# In-memory user database
+USERS = {
+    "admin": "password123"
+}
+
 # Authentication Decorator
 def login_required(f):
     @wraps(f)
@@ -36,9 +41,9 @@ def login():
         username = data.get('username')
         password = data.get('password')
         
-        # Hardcoded security credentials for demonstration
-        if username == 'admin' and password == 'password123':
+        if username in USERS and USERS[username] == password:
             session['logged_in'] = True
+            session['username'] = username
             return jsonify({"status": "success"})
         else:
             return jsonify({"status": "error", "message": "Invalid security credentials"}), 401
@@ -46,6 +51,23 @@ def login():
     if session.get('logged_in'):
         return redirect(url_for('index'))
     return render_template('login.html')
+
+@app.route('/register', methods=['POST'])
+def register():
+    data = request.json or {}
+    username = data.get('username', '').strip()
+    password = data.get('password', '').strip()
+    
+    if not username or not password:
+        return jsonify({"status": "error", "message": "Username and password are required"}), 400
+        
+    if username in USERS:
+        return jsonify({"status": "error", "message": "Username already exists"}), 400
+        
+    USERS[username] = password
+    session['logged_in'] = True
+    session['username'] = username
+    return jsonify({"status": "success"})
 
 @app.route('/logout', methods=['GET', 'POST'])
 def logout():
