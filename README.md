@@ -96,3 +96,9 @@ graph TD
    - The thread is killed (`TERMINATED` state in the Process Monitor).
    - Backups are restored automatically.
 3. **Scan Target URLs**: Type a URL inside the Threat Intelligence Scanner panel. Example clean site: `https://github.com`. Example C2: `http://wannacry-payment-portal.onion/index.php`. Review domain warnings and MITRE ATT&CK mappings.
+
+---
+
+## 👤 Author
+
+- **Rohan Ramgopal** - [GitHub Profile](https://github.com/rohanramgopal)
