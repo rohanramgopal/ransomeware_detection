@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ransom-Shield - Secure Login</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .login-card {
+            width: 400px;
+            padding: 40px;
+            text-align: center;
+            animation: card-appear 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes card-appear {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-logo {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--glow-blue), var(--glow-green));
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 25px rgba(6, 182, 212, 0.4);
+            margin: 0 auto 20px auto;
+        }
+
+        .login-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #9ca3af);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .login-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-family: inherit;
+            color: #ffffff;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: var(--glow-blue);
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);
+        }
+
+        .login-btn {
+            width: 100%;
+            margin-top: 10px;
+            padding: 12px;
+            justify-content: center;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #f87171;
+            font-size: 0.85rem;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 20px;
+            display: none;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-panel login-card">
+        <div class="login-logo">
+            <span style="font-size: 1.8rem;">🛡️</span>
+        </div>
+        <div class="login-title">RANSOM-SHIELD</div>
+        <div class="login-subtitle">Rohan Ramgopal's SOC Gateway</div>
+
+        <div class="error-message" id="login-error">
+            Invalid security credentials. Please try again.
+        </div>
+
+        <form id="login-form">
+            <div class="form-group">
+                <label class="form-label" for="username">Operator Username</label>
+                <input class="form-input" type="text" id="username" required placeholder="e.g. admin" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="password">Security Password</label>
+                <input class="form-input" type="password" id="password" required placeholder="••••••••••••" autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-primary login-btn">
+                <span>🔐</span> Access SOC Dashboard
+            </button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            const errorDiv = document.getElementById('login-error');
+
+            try {
+                const res = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: user, password: pass })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    window.location.href = '/';
+                } else {
+                    errorDiv.style.display = 'block';
+                    errorDiv.textContent = data.message || "Invalid credentials.";
+                }
+            } catch (err) {
+                console.error(err);
+                errorDiv.style.display = 'block';
+                errorDiv.textContent = "Error connecting to authentication gateway.";
+            }
+        });
+    </script>
+</body>
+</html>

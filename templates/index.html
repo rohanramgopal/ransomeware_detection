@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ransomware Detection & Mitigation SOC Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- Header Section -->
+    <header>
+        <div class="logo-container">
+            <div class="logo-icon">
+                <span style="font-size: 1.3rem;">🛡️</span>
+            </div>
+            <div class="logo-text">
+                <h1>RANSOM-SHIELD</h1>
+                <p>Developed by Rohan Ramgopal | Real-Time Heuristic & ML Prevention</p>
+            </div>
+        </div>
+        
+        <div class="global-controls">
+            <button class="btn btn-success" id="btn-start-normal">
+                <span>🟢</span> Run Normal Simulation
+            </button>
+            <button class="btn btn-danger" id="btn-start-attack">
+                <span>⚠️</span> Trigger Ransomware Attack
+            </button>
+            <button class="btn" id="btn-stop-sim" style="display:none;">
+                <span>⏹️</span> Stop Sim
+            </button>
+            <button class="btn" id="btn-reset">
+                <span>🔄</span> Reset Workspace
+            </button>
+            <a href="/logout" class="btn" id="btn-logout" style="text-decoration: none; border-color: rgba(239, 68, 68, 0.2); color: #f87171;">
+                <span>🚪</span> Logout
+            </a>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Container -->
+    <div class="dashboard-container">
+        
+        <!-- Threat Alert Banner (Visible only during active warning/attack) -->
+        <div class="glass-panel alert-banner" id="system-alert-banner" style="grid-column: span 12; display: none;">
+            <div class="alert-info" style="display: flex; align-items: center; gap: 16px;">
+                <span style="font-size: 2.2rem;">🚨</span>
+                <div>
+                    <h3 id="alert-title">RANSOMWARE ATTACK INTERCEPTED</h3>
+                    <p id="alert-desc">Process 'wannacry_v3.exe' (PID 15432) was terminated after attempting to encrypt 'corporate/employee_payroll_records.db'. File integrity maintained via VSS Shadow Copies.</p>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="btn-dismiss-alert">Dismiss Alert</button>
+        </div>
+
+        <!-- Metrics Row -->
+        <div class="metrics-row">
+            <!-- Threat Score Card -->
+            <div class="glass-panel metric-card secure" id="card-threat-score">
+                <div class="metric-header">
+                    <span class="metric-title">Threat Score</span>
+                    <span class="metric-icon">📊</span>
+                </div>
+                <div class="metric-value" id="val-threat-score">0.0%</div>
+                <div class="metric-subtitle" id="sub-threat-score">
+                    <span>🟢</span> System state: SECURE
+                </div>
+            </div>
+
+            <!-- Shield Status Card -->
+            <div class="glass-panel metric-card secure" id="card-shield-status">
+                <div class="metric-header">
+                    <span class="metric-title">Prevention Shield</span>
+                    <span class="metric-icon">🛡️</span>
+                </div>
+                <div class="metric-value" id="val-shield-status">ACTIVE</div>
+                <div class="metric-subtitle">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-auto-block" checked>
+                        <span class="slider"></span>
+                    </label>
+                    <span style="margin-left: 8px; font-weight: 600;" id="label-auto-block">Auto-Blocking ON</span>
+                </div>
+            </div>
+
+            <!-- Healthy Files Card -->
+            <div class="glass-panel metric-card secure" id="card-healthy-files">
+                <div class="metric-header">
+                    <span class="metric-title">Healthy Files</span>
+                    <span class="metric-icon">📂</span>
+                </div>
+                <div class="metric-value" id="val-healthy-files">12 / 12</div>
+                <div class="metric-subtitle" id="sub-healthy-files">
+                    No files compromised
+                </div>
+            </div>
+
+            <!-- Snapshot / Backups Card -->
+            <div class="glass-panel metric-card secure" id="card-backups">
+                <div class="metric-header">
+                    <span class="metric-title">Shadow Backups</span>
+                    <span class="metric-icon">💾</span>
+                </div>
+                <div class="metric-value" id="val-backup-count">12</div>
+                <div class="metric-subtitle">
+                    <button class="btn btn-primary" id="btn-manual-restore" style="padding: 2px 8px; font-size: 0.75rem; border-radius: 4px; margin-top: -2px;">
+                        Restore Files
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Left Column: Virtual Workspace Explorer & Process List -->
+        <div class="left-column">
+            <!-- Virtual Files Matrix -->
+            <div class="glass-panel">
+                <div class="panel-header">
+                    <span class="panel-title">🖥️ Workspace Files Directory</span>
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">Click any file to inspect data entropy & content</span>
+                </div>
+                <div class="panel-body">
+                    <div class="files-matrix" id="files-matrix-container">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- URL Reputation & Threat Scanner -->
+            <div class="glass-panel">
+                <div class="panel-header">
+                    <span class="panel-title">🌐 URL Threat Intelligence Scanner</span>
+                </div>
+                <div class="panel-body">
+                    <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+                        <input type="text" id="input-scan-url" class="form-input" style="flex: 1; padding: 10px 14px;" placeholder="Enter target URL (e.g. http://ransomware-c2-server.onion/pay)...">
+                        <button class="btn btn-primary" id="btn-scan-url" style="padding: 10px 20px;">Scan URL</button>
+                    </div>
+                    
+                    <!-- Scan progress loader -->
+                    <div id="scan-progress-container" style="display: none; margin-bottom: 16px;">
+                        <div class="config-label-row">
+                            <span id="scan-progress-label" style="font-size: 0.75rem; color: var(--text-muted);">Querying reputation databases...</span>
+                            <span id="scan-progress-percent" class="config-value" style="font-size: 0.75rem; font-weight: 700;">0%</span>
+                        </div>
+                        <div class="cpu-bar-bg" style="width: 100%; height: 8px; border-radius: 4px; display: block; margin-top: 4px;">
+                            <div class="cpu-bar-fill" id="scan-progress-fill" style="width: 0%; height: 100%; border-radius: 4px; background-color: var(--glow-blue);"></div>
+                        </div>
+                    </div>
+
+                    <!-- Scan results panel -->
+                    <div id="scan-results-container" style="display: none; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.05); padding: 16px; border-radius: 8px;">
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px;">
+                            <div class="meta-item" style="padding: 8px;">
+                                <div class="meta-label" style="font-size: 0.65rem;">Domain Host</div>
+                                <div class="meta-value" id="scan-res-domain" style="font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">-</div>
+                            </div>
+                            <div class="meta-item" style="padding: 8px;">
+                                <div class="meta-label" style="font-size: 0.65rem;">Classification</div>
+                                <div class="meta-value" id="scan-res-class" style="font-size: 0.75rem; font-weight: 800;">-</div>
+                            </div>
+                            <div class="meta-item" style="padding: 8px;">
+                                <div class="meta-label" style="font-size: 0.65rem;">Threat Score</div>
+                                <div class="meta-value" id="scan-res-score" style="font-size: 0.75rem; font-weight: 800;">-</div>
+                            </div>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <div class="meta-label" style="font-size: 0.65rem;">MITRE ATT&CK Mapping</div>
+                            <div class="meta-value" id="scan-res-mitre" style="font-family: 'Fira Code', monospace; font-size: 0.75rem; color: var(--glow-blue);">-</div>
+                        </div>
+                        <div>
+                            <div class="meta-label" style="font-size: 0.65rem;">Remediation Recommendation</div>
+                            <div class="meta-value" id="scan-res-recommend" style="font-size: 0.75rem; color: #fca5a5; line-height: 1.3;">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Process List -->
+            <div class="glass-panel">
+                <div class="panel-header">
+                    <span class="panel-title">⚙️ Process Monitor</span>
+                </div>
+                <div class="panel-body" style="padding: 0;">
+                    <div class="process-table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>PID</th>
+                                    <th>Process Name</th>
+                                    <th>Type</th>
+                                    <th>CPU Usage</th>
+                                    <th>IO Rate</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="process-table-body">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Real-Time SOC Console & Configuration -->
+        <div class="right-column">
+            <!-- Real-Time SOC Console -->
+            <div class="glass-panel">
+                <div class="panel-header">
+                    <span class="panel-title">📟 Live SOC Event Terminal</span>
+                </div>
+                <div class="panel-body" style="padding: 12px;">
+                    <div class="soc-terminal" id="soc-terminal-container">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom Threat Risk Score Timeline (Live SVG Graph) -->
+            <div class="glass-panel">
+                <div class="panel-header">
+                    <span class="panel-title">📈 ML Threat Score Timeline</span>
+                </div>
+                <div class="panel-body">
+                    <div class="chart-container" id="svg-chart-container">
+                        <svg id="timeline-svg" style="width: 100%; height: 100%; overflow: visible;">
+                            <!-- Paths and grid lines drawn dynamically by JS -->
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detection Engine Configurations -->
+            <div class="glass-panel">
+                <div class="panel-header">
+                    <span class="panel-title">🛠️ Detection Parameters</span>
+                </div>
+                <div class="panel-body">
+                    <!-- Entropy Threshold Slider -->
+                    <div class="config-group">
+                        <div class="config-label-row">
+                            <span>Entropy Alert Threshold</span>
+                            <span class="config-value" id="val-entropy-threshold">6.0 H</span>
+                        </div>
+                        <input type="range" id="slider-entropy-threshold" min="3.0" max="8.0" step="0.1" value="6.0">
+                    </div>
+
+                    <!-- File Modification Rate Slider -->
+                    <div class="config-group">
+                        <div class="config-label-row">
+                            <span>I/O Frequency Cap (Rate/s)</span>
+                            <span class="config-value" id="val-write-rate-threshold">3.0 writes/s</span>
+                        </div>
+                        <input type="range" id="slider-write-rate-threshold" min="1.0" max="10.0" step="0.5" value="3.0">
+                    </div>
+
+                    <!-- ML Model Threshold Slider -->
+                    <div class="config-group">
+                        <div class="config-label-row">
+                            <span>ML Model Sensitivity Threshold</span>
+                            <span class="config-value" id="val-ml-threshold">65.0%</span>
+                        </div>
+                        <input type="range" id="slider-ml-threshold" min="10.0" max="95.0" step="5.0" value="65.0">
+                    </div>
+
+                    <!-- Remediation Action Policy -->
+                    <div class="config-group">
+                        <label class="config-label-row" style="margin-bottom: 8px;">Remediation Mitigation Policy</label>
+                        <div class="policy-selector">
+                            <button class="policy-btn active" data-policy="block_and_restore" id="policy-restore">Block & Restore</button>
+                            <button class="policy-btn" data-policy="block_only" id="policy-block">Block Only</button>
+                            <button class="policy-btn" data-policy="log_only" id="policy-log">Log Only</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- File Inspection Modal -->
+    <div class="file-inspect-overlay" id="file-inspect-overlay">
+        <div class="file-inspect-modal">
+            <div class="modal-header">
+                <span class="modal-title" id="modal-file-title">File Details: corporate/payroll_records.db</span>
+                <button class="close-btn" id="btn-close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="file-meta-row">
+                    <div class="meta-item">
+                        <div class="meta-label">File Status</div>
+                        <div class="meta-value" id="modal-file-status">HEALTHY</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">Calculated Entropy</div>
+                        <div class="meta-value" id="modal-file-entropy">4.218 H</div>
+                    </div>
+                </div>
+                <div class="meta-label" style="margin-bottom: 6px;">File Payload / Binary Dump</div>
+                <div class="file-content-view" id="modal-file-content">
+                    # Content goes here...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
